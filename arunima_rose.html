@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="A blooming ASCII phosphor rose for Arunima." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ctext x='32' y='44' font-size='38' text-anchor='middle' fill='%23ff2838'%3E%E2%9C%BF%3C/text%3E%3C/svg%3E" />
+  <title>ARUNIMA — Blooming ASCII Rose</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <canvas id="rose" aria-label="Fullscreen blooming ASCII phosphor rose spelling ARUNIMA" title="Click to rebloom"></canvas>
+
+  <div id="hint">Click to rebloom · F Fullscreen · D Debug</div>
+
+  <div id="controls" role="region" aria-label="Rose animation controls">
+    <button id="rebloomBtn" type="button" class="ctrl-btn">Rebloom</button>
+    <button id="pauseBtn" type="button" class="ctrl-btn">Pause</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Bloom progress" />
+    <span id="phaseLabel">ARUNIMA · Stem 0%</span>
+    <button id="fullscreenBtn" type="button" class="ctrl-btn">Full</button>
+  </div>
+
+  <!-- Ordered classic scripts: works seamlessly via file:// and HTTP with zero build step -->
+  <script src="src/config.js"></script>
+  <script src="src/utils/math.js"></script>
+  <script src="src/utils/logger.js"></script>
+  <script src="src/data/roseData.js"></script>
+  <script src="src/core/roseParser.js"></script>
+  <script src="src/core/particleSystem.js"></script>
+  <script src="src/core/animationState.js"></script>
+  <script src="src/render/canvasManager.js"></script>
+  <script src="src/render/roseRenderer.js"></script>
+  <script src="src/ui/controls.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
