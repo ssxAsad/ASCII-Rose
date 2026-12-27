@@ -1,10 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/",
-      "destination": "/arunima_rose.html"
+      "source": "/arunima_rose.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/arunima_rose",
+      "destination": "/index.html"
     }
   ],
   "headers": [
