@@ -23,7 +23,7 @@ html, body {
   display: block;
   background: #000000;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 

@@ -70,7 +70,8 @@
       dom,
       animState,
       cfg.ui,
-      createLogger("ui", cfg.debug.logLevel)
+      createLogger("ui", cfg.debug.logLevel),
+      canvasMgr
     );
     const telemetry = createTelemetry(cfg.debug.fpsSampleWindow);
 

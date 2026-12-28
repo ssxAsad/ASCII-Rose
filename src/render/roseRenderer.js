@@ -153,8 +153,8 @@
         `FPS: ${telemetrySnap.fps}  |  Frame: ${telemetrySnap.avgFrameMs.toFixed(2)} ms`,
         `Cells: ${litCount} / ${cells.length}  |  CS: ${colorSpace}`,
         `Phase: ${animState.getPhaseLabel()} (${Math.round(animState.state.progress * 100)}%)`,
+        `Zoom: ${metrics.zoom.toFixed(2)}x  |  Cell: ${metrics.cellW.toFixed(2)}px`,
         `Viewport: ${metrics.viewW}x${metrics.viewH} @ ${metrics.dpr.toFixed(2)}x`,
-        `Cell: ${metrics.cellW.toFixed(2)}x${metrics.cellH.toFixed(2)} px`,
       ];
 
       ctx.save();

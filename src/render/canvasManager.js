@@ -1,7 +1,8 @@
 /**
- * @fileoverview Manages crisp fullscreen high-DPI canvas sizing (matched to exact
- * CSS pixels so iOS Safari never stretches the bitmap), pre-rendered soft glow
- * sprites, and cached CRT scanline pattern.
+ * @fileoverview Manages crisp fullscreen high-DPI canvas sizing using the layout
+ * viewport (window.innerWidth/innerHeight — never visualViewport, which shrinks
+ * during mobile pinch-zoom and makes the canvas blurry/broken). Also holds
+ * native vector-sharp zoom and pan state.
  */
 (() => {
   "use strict";
@@ -16,7 +17,6 @@
     c.height = size;
     const gctx = c.getContext("2d");
     const mid = size * 0.5;
-    // Pure single-hue soft radial falloff (renders identically on PC & iPhone OLED)
     const grad = gctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
     grad.addColorStop(0.0, `rgba(${rgbCsv}, 0.85)`);
     grad.addColorStop(0.32, `rgba(${rgbCsv}, 0.40)`);
@@ -54,17 +54,76 @@
       viewH: 1,
       roseW: 1,
       roseH: 1,
+      baseOffsetX: 0,
+      baseOffsetY: 0,
+      baseCellW: 1,
+      baseCellH: 1,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
       offsetX: 0,
       offsetY: 0,
       cellW: 1,
       cellH: 1,
     };
 
+    function updateTransform() {
+      const cx = metrics.viewW * 0.5;
+      const cy = metrics.viewH * 0.5;
+      metrics.cellW = metrics.baseCellW * metrics.zoom;
+      metrics.cellH = metrics.baseCellH * metrics.zoom;
+      metrics.offsetX = cx + (metrics.baseOffsetX - cx) * metrics.zoom + metrics.panX;
+      metrics.offsetY = cy + (metrics.baseOffsetY - cy) * metrics.zoom + metrics.panY;
+    }
+
+    function clampPan() {
+      const maxPanX = metrics.viewW * 0.55 * metrics.zoom;
+      const maxPanY = metrics.viewH * 0.55 * metrics.zoom;
+      if (metrics.panX < -maxPanX) metrics.panX = -maxPanX;
+      if (metrics.panX > maxPanX) metrics.panX = maxPanX;
+      if (metrics.panY < -maxPanY) metrics.panY = -maxPanY;
+      if (metrics.panY > maxPanY) metrics.panY = maxPanY;
+    }
+
+    function setView(zoom, panX, panY) {
+      metrics.zoom = Math.max(1.0, Math.min(5.0, zoom));
+      metrics.panX = metrics.zoom <= 1.01 ? 0 : panX;
+      metrics.panY = metrics.zoom <= 1.01 ? 0 : panY;
+      clampPan();
+      updateTransform();
+    }
+
+    function resetView() {
+      metrics.zoom = 1.0;
+      metrics.panX = 0;
+      metrics.panY = 0;
+      updateTransform();
+    }
+
+    function zoomAt(factor, focalX, focalY) {
+      const oldZoom = metrics.zoom;
+      const newZoom = Math.max(1.0, Math.min(5.0, oldZoom * factor));
+      if (Math.abs(newZoom - oldZoom) < 0.0005) return;
+      const ratio = newZoom / oldZoom;
+      const cx = metrics.viewW * 0.5;
+      const cy = metrics.viewH * 0.5;
+      const relX = focalX - cx - metrics.panX;
+      const relY = focalY - cy - metrics.panY;
+      metrics.zoom = newZoom;
+      metrics.panX = focalX - cx - relX * ratio;
+      metrics.panY = focalY - cy - relY * ratio;
+      if (newZoom <= 1.01) {
+        metrics.panX = 0;
+        metrics.panY = 0;
+      }
+      clampPan();
+      updateTransform();
+    }
+
     function resize() {
-      // Exact CSS pixels synced with backing store -> zero iOS Safari stretching blur!
-      const vv = window.visualViewport;
-      const viewW = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
-      const viewH = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+      // ALWAYS use layout viewport so pinch-zoom on phone never shrinks/breaks the canvas
+      const viewW = Math.max(1, window.innerWidth);
+      const viewH = Math.max(1, window.innerHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, renderCfg.maxDpr);
 
       canvas.style.width = `${viewW}px`;
@@ -87,24 +146,23 @@
       metrics.viewH = viewH;
       metrics.roseW = roseW;
       metrics.roseH = roseH;
-      metrics.offsetX = (viewW - roseW) * 0.5;
-      metrics.offsetY = (viewH - roseH) * 0.5;
-      metrics.cellW = roseW / gridCfg.cols;
-      metrics.cellH = roseH / gridCfg.rows;
+      metrics.baseOffsetX = (viewW - roseW) * 0.5;
+      metrics.baseOffsetY = (viewH - roseH) * 0.5;
+      metrics.baseCellW = roseW / gridCfg.cols;
+      metrics.baseCellH = roseH / gridCfg.rows;
+      clampPan();
+      updateTransform();
 
       logger?.debug("Viewport resized", {
         view: `${viewW}x${viewH}`,
         dpr,
         rose: `${Math.round(roseW)}x${Math.round(roseH)}`,
-        cell: `${metrics.cellW.toFixed(2)}x${metrics.cellH.toFixed(2)}`,
+        cell: `${metrics.baseCellW.toFixed(2)}x${metrics.baseCellH.toFixed(2)}`,
       });
 
       return metrics;
     }
 
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", resize);
-    }
     resize();
 
     return {
@@ -116,6 +174,9 @@
       scanPattern,
       metrics,
       resize,
+      setView,
+      resetView,
+      zoomAt,
     };
   }
 
